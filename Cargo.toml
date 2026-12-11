@@ -7,6 +7,7 @@ rust-version = "1.85"
 description = "Dioxus 0.7 plugin to read cellular network information (2G/3G/4G/5G cells, SIMs, signal, GPS) on Android - a Rust port of flutter_cell_info."
 readme = "README.md"
 license = "MIT"
+repository = "https://github.com/darixsamani/dioxus-cell-info"
 keywords = ["dioxus", "android", "telephony", "drive-test", "cellular"]
 categories = ["api-bindings", "gui", "hardware-support"]
 # `examples/` is a stand-alone Cargo workspace (see examples/drive-test), it is
