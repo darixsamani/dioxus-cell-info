@@ -2,6 +2,7 @@
 name = "dioxus-cell-info"
 version = "0.1.0"
 edition = "2021"
+author = ["Darix samani siewe <samanidarix@gmail.com>"]
 rust-version = "1.85"
 description = "Dioxus 0.7 plugin to read cellular network information (2G/3G/4G/5G cells, SIMs, signal, GPS) on Android - a Rust port of flutter_cell_info."
 readme = "README.md"
