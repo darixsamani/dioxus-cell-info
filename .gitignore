@@ -1,0 +1,12 @@
+/target
+**/target
+Cargo.lock
+!examples/**/Cargo.lock
+/android/build
+/android/.gradle
+*.apk
+*.aab
+.DS_Store
+.idea/
+.vscode/
+dist/

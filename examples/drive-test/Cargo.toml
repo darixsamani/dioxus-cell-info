@@ -1,0 +1,32 @@
+[package]
+name = "drive-test"
+version = "0.1.0"
+edition = "2021"
+publish = false
+description = "Drive-test app for Android built with Dioxus 0.7 and dioxus-cell-info (2G/3G/4G/5G)."
+
+# Stand-alone workspace: the example has its own Cargo.lock and target dir,
+# and is never pulled into the library's package.
+[workspace]
+
+[dependencies]
+dioxus = { version = "0.7", features = [] }
+# The plugin, through its path: this is the whole point of the example.
+dioxus-cell-info = { path = "../.." }
+
+[features]
+default = ["mobile"]
+# `dx serve --platform android`
+mobile = ["dioxus/mobile"]
+# `dx serve --platform desktop --no-default-features --features desktop`
+# (simulated measurements, for UI work without a phone)
+desktop = ["dioxus/desktop", "dioxus-cell-info/mock"]
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+strip = true
+
+[profile.android-dev]
+inherits = "dev"

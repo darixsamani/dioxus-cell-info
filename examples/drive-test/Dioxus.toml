@@ -1,0 +1,12 @@
+[application]
+name = "drive-test"
+
+[bundle]
+identifier = "dev.dioxus.drivetest"
+publisher = "dioxus-cell-info"
+short_description = "Cellular drive test: 2G/3G/4G/5G cells, signal and GPS"
+
+[android]
+# The location and phone-state permissions come from the plugin's own
+# AndroidManifest.xml (merged by Gradle): nothing to declare here.
+min_sdk_version = 24

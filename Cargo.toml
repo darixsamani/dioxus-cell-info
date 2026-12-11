@@ -1,0 +1,45 @@
+[package]
+name = "dioxus-cell-info"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.85"
+description = "Dioxus 0.7 plugin to read cellular network information (2G/3G/4G/5G cells, SIMs, signal, GPS) on Android - a Rust port of flutter_cell_info."
+readme = "README.md"
+license = "MIT"
+keywords = ["dioxus", "android", "telephony", "drive-test", "cellular"]
+categories = ["api-bindings", "gui", "hardware-support"]
+# `examples/` is a stand-alone Cargo workspace (see examples/drive-test), it is
+# never published with the crate. `android/` IS published: it is the Gradle
+# module that `dx` builds into the APK.
+include = [
+    "Cargo.toml",
+    "README.md",
+    "CHANGELOG.md",
+    "LICENSE",
+    "NOTICE.md",
+    "src/**",
+    "android/**",
+]
+exclude = ["android/build", "android/.gradle"]
+
+[features]
+default = []
+# Simulated data on non-Android targets (desktop development with `dx serve`).
+# Never used on Android, where the real Kotlin backend always wins.
+mock = []
+
+[dependencies]
+dioxus = { version = "0.7", default-features = false, features = ["hooks", "signals"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tokio = { version = "1", default-features = false, features = ["time", "rt"] }
+
+[target.'cfg(target_os = "android")'.dependencies]
+jni = "0.21"
+ndk-context = "0.1"
+manganis = "0.7"
+
+[package.metadata.docs.rs]
+default-target = "x86_64-unknown-linux-gnu"
+targets = ["x86_64-unknown-linux-gnu", "aarch64-linux-android"]
+features = ["mock"]

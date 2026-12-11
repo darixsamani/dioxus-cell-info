@@ -1,0 +1,15 @@
+name: CI
+on: [push, pull_request]
+jobs:
+  rust:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android
+      - run: cargo fmt --all -- --check
+      - run: cargo test --features mock
+      - run: cargo check --target aarch64-linux-android
+      - run: cargo check --target aarch64-linux-android
+        working-directory: examples/drive-test
