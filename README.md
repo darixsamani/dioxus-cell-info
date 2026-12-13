@@ -2,8 +2,8 @@
 
 # 📡 dioxus-cell-info
 
-**Plugin Dioxus 0.7 pour lire les cellules 2G / 3G / 4G / 5G, le signal, les SIM et le GPS sur Android.**
-Port Rust de [`flutter_cell_info`](https://github.com/sumanrajpathak/flutter_cell_info) · pensé pour le *drive test*.
+**Dioxus 0.7 plugin to read 2G / 3G / 4G / 5G cells, signal, SIMs and GPS on Android.**
+Rust port of [`flutter_cell_info`](https://github.com/sumanrajpathak/flutter_cell_info) · built for *drive testing*.
 
 ![Rust](https://img.shields.io/badge/Rust-000000?style=for-the-badge&logo=rust&logoColor=white)
 ![Dioxus](https://img.shields.io/badge/Dioxus-0.7-0F172A?style=for-the-badge&logo=rust&logoColor=38BDF8)
@@ -21,76 +21,76 @@ Port Rust de [`flutter_cell_info`](https://github.com/sumanrajpathak/flutter_cel
 
 ---
 
-## Sommaire
+## Table of contents
 
-1. [Fonctionnalités](#fonctionnalités)
+1. [Features](#features)
 2. [Architecture](#architecture)
 3. [Installation](#installation)
-4. [Utilisation](#utilisation)
-5. [Référence de l'API](#référence-de-lapi)
-6. [Modèle de données](#modèle-de-données)
-7. [Application d'exemple : drive test](#application-dexemple--drive-test)
-8. [Développer sans téléphone (feature `mock`)](#développer-sans-téléphone-feature-mock)
-9. [Différences avec le plugin Flutter](#différences-avec-le-plugin-flutter)
-10. [Limites connues](#limites-connues)
-11. [Structure du dépôt](#structure-du-dépôt)
-12. [Tests et CI](#tests-et-ci)
-13. [Licence et crédits](#licence-et-crédits)
+4. [Usage](#usage)
+5. [API reference](#api-reference)
+6. [Data model](#data-model)
+7. [Example app: drive test](#example-app-drive-test)
+8. [Developing without a phone (`mock` feature)](#developing-without-a-phone-mock-feature)
+9. [Differences from the Flutter plugin](#differences-from-the-flutter-plugin)
+10. [Known limitations](#known-limitations)
+11. [Repository structure](#repository-structure)
+12. [Tests and CI](#tests-and-ci)
+13. [License and credits](#license-and-credits)
 
-## Fonctionnalités
+## Features
 
-| Domaine | Détail |
+| Area | Details |
 |---|---|
-| **Technologies** | GSM (2G), WCDMA/UMTS et TD-SCDMA (3G), LTE (4G), NR (5G), CDMA |
-| **Cellules** | serving (primaire), **secondaire** (agrégation, jambe NR du 5G NSA), voisines |
+| **Technologies** | GSM (2G), WCDMA/UMTS and TD-SCDMA (3G), LTE (4G), NR (5G), CDMA |
+| **Cells** | serving (primary), **secondary** (carrier aggregation, NR leg of 5G NSA), neighboring |
 | **Signal** | RSRP, RSRQ, SINR, RSSI, CQI, TA (LTE) · SS/CSI-RSRP/RSRQ/SINR (NR) · RSCP, Ec/No (3G) · RSSI, BER (2G) |
-| **Identité** | MCC/MNC, ECI, eNB, PCI, TAC, NCI, PSC, RNC, LAC, CID, BSIC, CGI/ECGI |
-| **Bande** | numéro, nom (`1800`), fréquence descendante en MHz, calculés en Rust depuis EARFCN / NR-ARFCN / UARFCN / ARFCN |
-| **Réseau** | opérateur, type de données (`LTE`, `NR`, `HSPAP`…), état 5G NSA, agrégation de porteuses, itinérance |
-| **SIM** | liste des SIM actives, `subscriptionId` (multi-SIM), slot, opérateur |
-| **GPS** | position, vitesse, précision, cap |
-| **Hook Dioxus** | `use_cell_info` : boucle de mesure exposée en signaux |
-| **Dev desktop** | feature `mock` : données simulées (2G → 5G) sans téléphone |
+| **Identity** | MCC/MNC, ECI, eNB, PCI, TAC, NCI, PSC, RNC, LAC, CID, BSIC, CGI/ECGI |
+| **Band** | number, name (`1800`), downlink frequency in MHz, computed in Rust from EARFCN / NR-ARFCN / UARFCN / ARFCN |
+| **Network** | operator, data type (`LTE`, `NR`, `HSPAP`…), 5G NSA state, carrier aggregation, roaming |
+| **SIM** | list of active SIMs, `subscriptionId` (multi-SIM), slot, operator |
+| **GPS** | position, speed, accuracy, bearing |
+| **Dioxus hook** | `use_cell_info`: measurement loop exposed as signals |
+| **Desktop dev** | `mock` feature: simulated data (2G → 5G) without a phone |
 
 > [!NOTE]
-> iOS n'expose aucune API publique de cellules : il n'y a donc pas de backend iOS. Sur toute cible non-Android, les appels renvoient `Error::Unsupported` (ou des données simulées avec `mock`).
+> iOS exposes no public cell API, so there is no iOS backend. On any non-Android target, calls return `Error::Unsupported` (or simulated data with `mock`).
 
 ## Architecture
 
 ```mermaid
 flowchart LR
-    A[Composant Dioxus] -->|use_cell_info| B[CellInfo - Rust]
-    B -->|trait Backend| C{Cible}
+    A[Dioxus component] -->|use_cell_info| B[CellInfo - Rust]
+    B -->|trait Backend| C{Target}
     C -->|Android| D[JNI bridge]
-    C -->|mock| E[Données simulées]
-    C -->|autre| F[Error::Unsupported]
+    C -->|mock| E[Simulated data]
+    C -->|other| F[Error::Unsupported]
     D --> G[CellInfoPlugin.kt]
     G --> H[TelephonyManager<br/>SubscriptionManager<br/>LocationManager]
     G -->|JSON| B
-    B -->|bandes, ids dérivés,<br/>CellData| A
+    B -->|bands, derived IDs,<br/>CellData| A
 ```
 
-- **Kotlin** n'émet que des valeurs brutes (JSON). Les tables de bandes et les identifiants dérivés (eNB, RNC, NCC/BCC, CGI…) sont calculés **en Rust**, donc testables sur n'importe quelle machine.
-- Le dossier [`android/`](android/) est un **module Gradle**. `#[manganis::ffi("android")]` (dans `src/lib.rs`) indique à `dx` de le copier dans le projet Android généré : son `AndroidManifest.xml` (permissions) est fusionné avec celui de l'application. **Rien à copier, rien à éditer à la main.**
-- Le pont JNI charge `CellInfoPlugin` via le *class loader de l'Activity* (les threads natifs de Dioxus n'ont que le loader système).
+- **Kotlin** only emits raw values (JSON). Band tables and derived identifiers (eNB, RNC, NCC/BCC, CGI…) are computed **in Rust**, so they can be tested on any machine.
+- The [`android/`](android/) folder is a **Gradle module**. `#[manganis::ffi("android")]` (in `src/lib.rs`) tells `dx` to copy it into the generated Android project: its `AndroidManifest.xml` (permissions) is merged with the application's. **Nothing to copy, nothing to edit by hand.**
+- The JNI bridge loads `CellInfoPlugin` through the *Activity's class loader* (Dioxus native threads only have the system loader).
 
 ## Installation
 
 ```toml
-# Cargo.toml de votre application
+# Your application's Cargo.toml
 [dependencies]
 dioxus = { version = "0.7", features = [] }
-dioxus-cell-info = { path = "../dioxus-cell-info" }   # ou la version publiée
+dioxus-cell-info = { path = "../dioxus-cell-info" }   # or the published version
 
 [features]
 default = ["mobile"]
 mobile  = ["dioxus/mobile"]
-desktop = ["dioxus/desktop", "dioxus-cell-info/mock"]   # UI avec données simulées
+desktop = ["dioxus/desktop", "dioxus-cell-info/mock"]   # UI with simulated data
 ```
 
-| Prérequis | Version |
+| Requirement | Version |
 |---|---|
-| Rust | ≥ 1.85, cible `aarch64-linux-android` |
+| Rust | ≥ 1.85, target `aarch64-linux-android` |
 | Dioxus / `dx` CLI | 0.7.x |
 | Android SDK + NDK | `minSdk` 24, `compileSdk` 34 |
 | JDK | 17 |
@@ -102,11 +102,11 @@ dx serve --platform android
 ```
 
 > [!IMPORTANT]
-> Les permissions `ACCESS_FINE_LOCATION`, `ACCESS_COARSE_LOCATION` et `READ_PHONE_STATE` sont déclarées par le module Android du plugin. Elles restent des permissions **runtime** : l'utilisateur doit les accorder (le hook affiche la boîte de dialogue au premier lancement).
+> The `ACCESS_FINE_LOCATION`, `ACCESS_COARSE_LOCATION` and `READ_PHONE_STATE` permissions are declared by the plugin's Android module. They remain **runtime** permissions: the user must grant them (the hook shows the dialog on first launch).
 
-## Utilisation
+## Usage
 
-### Avec le hook
+### With the hook
 
 ```rust
 use dioxus::prelude::*;
@@ -133,31 +133,31 @@ fn App() -> Element {
 }
 ```
 
-### Avec le client (sans hook)
+### With the client (no hook)
 
 ```rust
 use dioxus_cell_info::{CellInfo, LocationOptions};
 
 let ci = CellInfo::new();
-ci.request_permissions()?;                       // boîte de dialogue système
+ci.request_permissions()?;                       // system dialog
 ci.start_location_updates(LocationOptions::default())?;
 
-let cells = ci.get_cell_info()?;                 // équivalent de getCellInfo()
-let sims  = ci.get_sim_info()?;                  // équivalent de getSIMInfo()
-let point = ci.get_snapshot()?;                  // cellules + SIM + réseau + GPS
+let cells = ci.get_cell_info()?;                 // equivalent of getCellInfo()
+let sims  = ci.get_sim_info()?;                  // equivalent of getSIMInfo()
+let point = ci.get_snapshot()?;                  // cells + SIMs + network + GPS
 ```
 
 > [!WARNING]
-> Les appels de `CellInfo` sont **bloquants** (aller-retour JNI). Dans une tâche asynchrone, utilisez le hook, qui les exécute via `spawn_blocking`.
+> `CellInfo` calls are **blocking** (JNI round-trip). In an async task, use the hook, which runs them via `spawn_blocking`.
 
-## Référence de l'API
+## API reference
 
 ### `CellInfo`
 
-| Méthode | Équivalent Flutter | Retour |
+| Method | Flutter equivalent | Returns |
 |---|---|---|
 | `check_permissions()` | — | `PermissionStatus` |
-| `request_permissions()` | — | `()` (non bloquant) |
+| `request_permissions()` | — | `()` (non-blocking) |
 | `get_cell_info()` | `getCellInfo` | `CellsResponse` |
 | `get_cached_cell_info()` | `sharedPreference` | `Option<CellsResponse>` |
 | `get_sim_info()` | `getSIMInfo` | `SimInfoResponse` |
@@ -166,139 +166,139 @@ let point = ci.get_snapshot()?;                  // cellules + SIM + réseau + G
 | `start_location_updates(opts)` / `stop_location_updates()` | — | `()` |
 | `get_location()` | — | `Option<Location>` |
 | `get_snapshot()` | — | `Snapshot` |
-| `export_file(nom, contenu)` | — | chemin du fichier |
-| `share_text(sujet, texte)` | — | ouvre la feuille de partage |
+| `export_file(name, content)` | — | file path |
+| `share_text(subject, text)` | — | opens the share sheet |
 
 ### `use_cell_info(CellInfoConfig)`
 
-| Champ de `CellInfoConfig` | Défaut | Rôle |
+| `CellInfoConfig` field | Default | Purpose |
 |---|---|---|
-| `interval` | 1 s | délai entre deux mesures |
-| `auto_start` | `true` | mesure dès le montage |
-| `track_location` | `true` | active aussi le GPS |
-| `location` | 1 s / 0 m | options GPS |
-| `request_permissions` | `true` | demande les permissions au premier tour |
+| `interval` | 1 s | delay between two measurements |
+| `auto_start` | `true` | measure as soon as mounted |
+| `track_location` | `true` | also enables GPS |
+| `location` | 1 s / 0 m | GPS options |
+| `request_permissions` | `true` | requests permissions on the first iteration |
 
-| `CellInfoHandle` (type `Copy`) | Rôle |
+| `CellInfoHandle` (`Copy` type) | Purpose |
 |---|---|
-| `snapshot()`, `permissions()`, `error()`, `is_running()`, `polls()` | lecture (abonne le composant) |
+| `snapshot()`, `permissions()`, `error()`, `is_running()`, `polls()` | read (subscribes the component) |
 | `start()`, `stop()`, `toggle()`, `request_permissions()`, `client()` | actions |
 
-### `CellType` : accesseurs communs
+### `CellType`: common accessors
 
 `kind()`, `generation()`, `network()`, `band()`, `connection_status()`, `subscription_id()`, `channel()`, `cell_id()`, `area_code()`, `physical_id()`, `metrics()`, `primary_metric()`, `signal_dbm()`, `quality()`.
 
-## Modèle de données
+## Data model
 
-Les clés JSON suivent le plugin Flutter (`bandLTE`, `signalNR`, `primaryCellList`…).
+JSON keys follow the Flutter plugin (`bandLTE`, `signalNR`, `primaryCellList`…).
 
-| Type Rust | Contenu |
+| Rust type | Contents |
 |---|---|
-| `CellsResponse` | `primary_cell_list`, `secondary_cell_list` *(nouveau)*, `neighboring_cell_list`, `cell_data_list` |
-| `CellType` | `type` + un des champs `gsm` / `wcdma` / `lte` / `nr` / `cdma` / `tdscdma` |
-| `CellData` | enregistrement plat, une ligne par cellule (CSV, base de données) |
+| `CellsResponse` | `primary_cell_list`, `secondary_cell_list` *(new)*, `neighboring_cell_list`, `cell_data_list` |
+| `CellType` | `type` + one of the `gsm` / `wcdma` / `lte` / `nr` / `cdma` / `tdscdma` fields |
+| `CellData` | flat record, one row per cell (CSV, database) |
 | `Snapshot` | `cells` + `sims` + `service` + `location` |
-| `SignalQuality` | 5 niveaux (très faible → excellent) calculés par technologie |
+| `SignalQuality` | 5 levels (very poor → excellent) computed per technology |
 
-Seuils de qualité (puissance en dBm) :
+Quality thresholds (power in dBm):
 
-| Technologie | Excellent | Bon | Moyen | Faible |
+| Technology | Excellent | Good | Fair | Poor |
 |---|---|---|---|---|
 | LTE / NR (RSRP) | ≥ −80 | ≥ −90 | ≥ −100 | ≥ −110 |
 | WCDMA / TD-SCDMA (RSCP), GSM / CDMA (RSSI) | ≥ −70 | ≥ −85 | ≥ −100 | ≥ −110 |
 
-## Application d'exemple : drive test
+## Example app: drive test
 
-[`examples/drive-test`](examples/drive-test) est un crate indépendant qui dépend du plugin **par son chemin** (`dioxus-cell-info = { path = "../.." }`).
+[`examples/drive-test`](examples/drive-test) is a standalone crate that depends on the plugin **by path** (`dioxus-cell-info = { path = "../.." }`).
 
-| Onglet | Contenu |
+| Tab | Contents |
 |---|---|
-| **Live** | opérateur, type réseau, badge 2G/3G/4G/5G coloré selon le signal, cellule serving avec toutes ses métriques, voisines, filtre par génération, GPS |
-| **Route** | trace GPS en SVG, points colorés par qualité du signal |
-| **Stats** | min / moyenne / max par génération |
-| **Export** | CSV (une ligne par cellule serving/secondaire et par mesure), enregistrement local ou partage |
+| **Live** | operator, network type, 2G/3G/4G/5G badge colored by signal, serving cell with all its metrics, neighbors, filter by generation, GPS |
+| **Route** | GPS trace in SVG, points colored by signal quality |
+| **Stats** | min / average / max per generation |
+| **Export** | CSV (one row per serving/secondary cell and per measurement), local save or share |
 
 ```bash
 cd examples/drive-test
 
-# Sur téléphone Android (USB debugging activé)
+# On an Android phone (USB debugging enabled)
 dx serve --platform android
 
-# Interface sur PC, mesures simulées
+# UI on PC, simulated measurements
 dx serve --platform desktop --no-default-features --features desktop
 ```
 
 > [!TIP]
-> Pour couvrir tous les types d'opérateurs et de technologies, lancez l'enregistrement, puis forcez le mode réseau de la SIM (2G seul, 3G, LTE, NR) dans les réglages Android. Chaque ligne du CSV porte `generation`, `type`, `mcc`, `mnc`, `band`, `channel`, `freq_mhz`, les identifiants et les mesures.
+> To cover all operator types and technologies, start recording, then force the SIM's network mode (2G only, 3G, LTE, NR) in the Android settings. Each CSV row carries `generation`, `type`, `mcc`, `mnc`, `band`, `channel`, `freq_mhz`, the identifiers and the measurements.
 
-Colonnes du CSV :
+CSV columns:
 `timestamp, operator, data_network, nr_state, latitude, longitude, speed_kmh, accuracy_m, generation, type, subscription_id, status, mcc, mnc, band, band_name, channel, freq_mhz, cell_id, tac_lac, pci_psc, rsrp, rsrq, sinr, ss_rsrp, ss_rsrq, ss_sinr, rscp, ecno, rssi, dbm, ta, cqi`
 
-## Développer sans téléphone (feature `mock`)
+## Developing without a phone (`mock` feature)
 
-Avec `mock`, sur une cible non-Android, `CellInfo` produit des mesures **inventées** qui changent de scénario toutes les 20 s : LTE → 5G NSA (LTE + NR secondaire) → 3G → 2G → LTE sur un autre opérateur, avec une trace GPS en boucle.
+With `mock`, on a non-Android target, `CellInfo` produces **made-up** measurements that change scenario every 20 s: LTE → 5G NSA (LTE + secondary NR) → 3G → 2G → LTE on another operator, with a looping GPS trace.
 
 > [!CAUTION]
-> Les noms d'opérateurs, identifiants de cellules et positions du mock sont fictifs. Ne les utilisez jamais comme données de mesure.
+> The mock's operator names, cell identifiers and positions are fictitious. Never use them as measurement data.
 
-## Différences avec le plugin Flutter
+## Differences from the Flutter plugin
 
-| Sujet | Flutter | `dioxus-cell-info` |
+| Topic | Flutter | `dioxus-cell-info` |
 |---|---|---|
-| Intégration native | module à copier, manifeste à éditer | module Gradle fusionné automatiquement par `dx` |
-| Bibliothèque radio | NetMonster Core (JitPack) | API du framework Android uniquement, aucune dépendance Maven |
-| Bandes / fréquences | issues de NetMonster | tables Rust 3GPP (jeu de bandes courant, voir limites) |
-| Cellules secondaires | mélangées aux autres | liste `secondary_cell_list` dédiée (NR du 5G NSA) |
-| `mcc` / `mnc` des SIM | entiers | chaînes (zéros initiaux conservés : `"01"`) |
+| Native integration | module to copy, manifest to edit | Gradle module merged automatically by `dx` |
+| Radio library | NetMonster Core (JitPack) | Android framework APIs only, no Maven dependency |
+| Bands / frequencies | from NetMonster | Rust 3GPP tables (common band set, see limitations) |
+| Secondary cells | mixed with the others | dedicated `secondary_cell_list` (NR of 5G NSA) |
+| SIM `mcc` / `mnc` | integers | strings (leading zeros preserved: `"01"`) |
 | `connectionStatus` | `"PrimaryConnection()"` | `PRIMARY` / `SECONDARY` / `NONE` / `UNKNOWN` |
-| Champs de bande | `downlinkEarfcn`, `downlinkArfcn`… | `band.channelNumber`, `band.downlinkFrequency` unifiés |
-| Champs absents | `Build.*` dans chaque `CellData` | `DeviceInfo` séparé |
-| Ajouts | — | `ServiceInfo` (NSA, CA), GPS, hook, export, `mock` |
+| Band fields | `downlinkEarfcn`, `downlinkArfcn`… | unified `band.channelNumber`, `band.downlinkFrequency` |
+| Missing fields | `Build.*` in every `CellData` | separate `DeviceInfo` |
+| Additions | — | `ServiceInfo` (NSA, CA), GPS, hook, export, `mock` |
 
-## Limites connues
+## Known limitations
 
 > [!WARNING]
-> - Le code Rust (modèles, bandes, mock, hook, pont JNI) est compilé et testé pour `aarch64-linux-android` et pour l'hôte. Le code **Kotlin** et l'application ont été écrits d'après les API Android documentées, mais **non exécutés sur un appareil** dans l'environnement de génération : testez sur un vrai téléphone avant tout usage.
-> - Android 12+ : si l'utilisateur n'accorde que la localisation *approximative*, `getAllCellInfo()` peut renvoyer une liste vide. Accordez la localisation précise.
-> - Android limite la fréquence de rafraîchissement des cellules ; aller sous ~1 s n'apporte rien. Les listes de cellules voisines dépendent du modem.
-> - Multi-SIM : certains appareils renvoient la même liste pour chaque abonnement ; les doublons sont fusionnés et la cellule est attribuée à la SIM de données par défaut en priorité.
-> - La mesure s'arrête quand l'application passe en arrière-plan (pas de service de premier plan). Prévu pour une prochaine version.
-> - Tables de bandes : sous-ensemble courant (LTE ~24 bandes, NR ~22, UMTS 6, GSM 4). Une bande absente laisse `number` / `name` à `None` ; le `channelNumber` reste fourni.
-> - `nrState` est lu depuis `ServiceState.toString()` (Android 11+), le format n'étant pas garanti par l'API : traitez-le comme indicatif.
-> - Pas de backend iOS.
+> - The Rust code (models, bands, mock, hook, JNI bridge) is compiled and tested for `aarch64-linux-android` and for the host. The **Kotlin** code and the app were written from the documented Android APIs but **not run on a device** in the generation environment: test on a real phone before any use.
+> - Android 12+: if the user only grants *approximate* location, `getAllCellInfo()` may return an empty list. Grant precise location.
+> - Android limits the cell refresh rate; going below ~1 s brings nothing. Neighbor cell lists depend on the modem.
+> - Multi-SIM: some devices return the same list for every subscription; duplicates are merged and the cell is assigned to the default data SIM first.
+> - Measurement stops when the app goes to the background (no foreground service). Planned for a future version.
+> - Band tables: a common subset (LTE ~24 bands, NR ~22, UMTS 6, GSM 4). A missing band leaves `number` / `name` as `None`; `channelNumber` is still provided.
+> - `nrState` is read from `ServiceState.toString()` (Android 11+), as the format is not guaranteed by the API: treat it as indicative.
+> - No iOS backend.
 
-## Structure du dépôt
+## Repository structure
 
 ```text
 dioxus-cell-info/
 ├── Cargo.toml
 ├── README.md · CHANGELOG.md · LICENSE · NOTICE.md
 ├── src/
-│   ├── lib.rs               # API publique + #[manganis::ffi("android")]
+│   ├── lib.rs               # public API + #[manganis::ffi("android")]
 │   ├── plugin.rs            # CellInfo (client)
 │   ├── hooks.rs             # use_cell_info
-│   ├── bands.rs             # EARFCN / NR-ARFCN / UARFCN / ARFCN -> bande + MHz
+│   ├── bands.rs             # EARFCN / NR-ARFCN / UARFCN / ARFCN -> band + MHz
 │   ├── quality.rs           # SignalQuality
 │   ├── android_bridge.rs    # JNI (cfg android)
 │   ├── models/              # CellType, CellData, CellsResponse, Snapshot…
 │   └── platform/            # android.rs · mock.rs · unsupported.rs
-├── android/                 # module Gradle (Kotlin + manifeste)
+├── android/                 # Gradle module (Kotlin + manifest)
 │   ├── build.gradle.kts · consumer-rules.pro
 │   └── src/main/{AndroidManifest.xml, kotlin/dev/dioxus/cellinfo/*.kt}
-├── examples/drive-test/     # app de drive test (crate autonome, dépendance par path)
+├── examples/drive-test/     # drive test app (standalone crate, path dependency)
 └── .github/workflows/ci.yml
 ```
 
-## Tests et CI
+## Tests and CI
 
 ```bash
-cargo test --features mock                          # modèles, bandes, qualité, JSON
-cargo check --target aarch64-linux-android          # pont JNI et ffi Android
+cargo test --features mock                          # models, bands, quality, JSON
+cargo check --target aarch64-linux-android          # JNI bridge and Android ffi
 cd examples/drive-test && cargo check --target aarch64-linux-android
 ```
 
-## Licence et crédits
+## License and credits
 
-MIT, voir [`LICENSE`](LICENSE). Le modèle de données et les noms de clés JSON reprennent ceux de
-[`flutter_cell_info`](https://github.com/sumanrajpathak/flutter_cell_info) et
-[`FlutterCellInfo`](https://github.com/eslamfaisal/FlutterCellInfo) (BSD 2-Clause) ; aucun code n'a été copié. Détails dans [`NOTICE.md`](NOTICE.md).
+MIT, see [`LICENSE`](LICENSE). The data model and JSON key names follow those of
+[`flutter_cell_info`](https://github.com/sumanrajpathak/flutter_cell_info) and
+[`FlutterCellInfo`](https://github.com/eslamfaisal/FlutterCellInfo) (BSD 2-Clause); no code was copied. Details in [`NOTICE.md`](NOTICE.md).
