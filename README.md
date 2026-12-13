@@ -16,6 +16,8 @@ Rust port of [`flutter_cell_info`](https://github.com/sumanrajpathak/flutter_cel
 ![CSS3](https://img.shields.io/badge/CSS3-1572B6?style=for-the-badge&logo=css3&logoColor=white)
 ![GitHub Actions](https://img.shields.io/badge/CI-GitHub%20Actions-2088FF?style=for-the-badge&logo=githubactions&logoColor=white)
 ![License](https://img.shields.io/badge/License-MIT-yellow?style=for-the-badge)
+[![Crates.io](https://img.shields.io/crates/v/dioxus-cell-info?style=flat-square)](https://crates.io/crates/dioxus-cell-info) 
+![Build](https://img.shields.io/github/actions/workflow/status/darixsamani/dioxus-cell-info/ci.yml?branch=main&style=flat-square) 
 
 </div>
 
