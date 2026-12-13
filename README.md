@@ -222,7 +222,7 @@ Quality thresholds (power in dBm):
 cd examples/drive-test
 
 # On an Android phone (USB debugging enabled)
-dx serve --platform android
+dx serve --platform android --device
 
 # UI on PC, simulated measurements
 dx serve --platform desktop --no-default-features --features desktop
